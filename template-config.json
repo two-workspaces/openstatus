@@ -1,0 +1,455 @@
+{
+  "services": {
+    "9a1da07a-9bae-42af-b228-d68bfc449023": {
+      "icon": "https://raw.githubusercontent.com/two-workspaces/openstatus/main/icon.svg",
+      "name": "libSQL",
+      "deploy": {
+        "startCommand": null,
+        "healthcheckPath": "/health",
+        "restartPolicyType": "ON_FAILURE",
+        "restartPolicyMaxRetries": 10
+      },
+      "source": {
+        "image": "ghcr.io/tursodatabase/libsql-server:v0.24.33"
+      },
+      "variables": {
+        "SQLD_NODE": {
+          "defaultValue": "primary",
+          "description": "Single primary node.",
+          "isOptional": false
+        },
+        "SQLD_HTTP_LISTEN_ADDR": {
+          "defaultValue": "[::]:8080",
+          "description": "Listens on the private network (IPv4 and IPv6).",
+          "isOptional": false
+        },
+        "PORT": {
+          "defaultValue": "8080",
+          "description": "Port for the healthcheck.",
+          "isOptional": false
+        },
+        "RAILWAY_DEPLOYMENT_DRAINING_SECONDS": {
+          "defaultValue": "30",
+          "description": "Lets the database close cleanly on redeploy.",
+          "isOptional": false
+        }
+      },
+      "networking": {
+        "serviceDomains": {},
+        "tcpProxies": {}
+      },
+      "volumeMounts": {
+        "9a1da07a-9bae-42af-b228-d68bfc449023": {
+          "mountPath": "/var/lib/sqld"
+        }
+      }
+    },
+    "b53b19c3-936d-425b-9199-95c5f88417b2": {
+      "icon": "https://raw.githubusercontent.com/two-workspaces/openstatus/main/icon.svg",
+      "name": "Tinybird",
+      "deploy": {
+        "startCommand": "/bin/bash -c 'm=$(cat /sys/fs/cgroup/memory.max 2>/dev/null); if [ \"$m\" != max ] && [ \"${m:-0}\" -lt 1900000000 ] 2>/dev/null; then echo \"Tinybird Local needs 2 GB of memory and this plan gives each service $((m/1048576)) MB, so it is not started (it would only crash-loop). Move to a plan with 2 GB per service and redeploy.\"; exec sleep infinity; fi; mkdir -p /data/clickhouse /data/redis /data/object-storage; for p in /var/lib/clickhouse:/data/clickhouse /redis-data:/data/redis /var/lib/object-storage:/data/object-storage; do if [ ! -L \"${p%%:*}\" ]; then rm -rf \"${p%%:*}\"; ln -s \"${p##*:}\" \"${p%%:*}\"; fi; done; grep -q \"listen \\[::\\]:7181\" /etc/nginx/sites-enabled/tinybird.conf || sed -i \"s/listen 7181 default_server;/listen 7181 default_server; listen [::]:7181 default_server;/\" /etc/nginx/sites-enabled/tinybird.conf; (sleep 3; exec tail -n 0 -F /var/log/tinybird-local-setup.log) & exec /usr/bin/supervisord'",
+        "healthcheckPath": null,
+        "restartPolicyType": "ON_FAILURE",
+        "restartPolicyMaxRetries": 10
+      },
+      "source": {
+        "image": "tinybirdco/tinybird-local@sha256:8ca42307d1bff63ba0a2bd96c0d03856f1c58c74118c8fcc825091cf22032e78"
+      },
+      "variables": {
+        "TB_LOCAL_WORKSPACE_TOKEN": {
+          "defaultValue": "p.eyJ1IjogIjljNjM4ZDY1LTU2M2MtNGJlYi05ZDk2LTVhMzRlNDY4YTE5MSIsICJpZCI6ICI5NmUyNThlNy1hZTA0LTQ2ZjEtYWRmOS04ODc3NjllN2NhMjgiLCAiaG9zdCI6IG51bGx9.3oQX9p5gQu1DWATRPJzlWGlX4zwo7tf3RmKavmIEx0Y",
+          "description": "Workspace token every service uses. Tinybird has no public domain: like Tinybird Local itself, it is open to the project's private network only.",
+          "isOptional": false
+        },
+        "TB_LOCAL_USER_TOKEN": {
+          "defaultValue": "p.eyJ1IjogIjE0YWMxZjViLThjMDUtNDgxOS1iNzVkLTE1Y2UyMjE2ODg3ZSIsICJpZCI6ICI0OGFmNGE3Mi00NTMxLTQyZjktOGI4Zi00MWJjNmJlODA2NTUiLCAiaG9zdCI6IG51bGx9.mJ95T68y_h8D64bt6zwq2pm6yehIyYnGRct6idSznNU",
+          "description": "User token of the same Tinybird Local install.",
+          "isOptional": false
+        },
+        "TB_LOCAL_MCP": {
+          "defaultValue": "false",
+          "description": "Tinybird's MCP server is off (saves ~200 MB).",
+          "isOptional": false
+        },
+        "TB_LOCAL_KAFKA": {
+          "defaultValue": "false",
+          "description": "Kafka ingestion is off (saves ~160 MB).",
+          "isOptional": false
+        },
+        "TB_LOCAL_CSV_WORKERS": {
+          "defaultValue": "1",
+          "description": "One CSV worker (OpenStatus ingests events, not CSV).",
+          "isOptional": false
+        },
+        "OPENBLAS_NUM_THREADS": {
+          "defaultValue": "1",
+          "description": "Without this, Tinybird's setup crashes on hosts with many CPUs.",
+          "isOptional": false
+        },
+        "PORT": {
+          "defaultValue": "7181",
+          "description": "Tinybird's API port.",
+          "isOptional": false
+        },
+        "RAILWAY_DEPLOYMENT_DRAINING_SECONDS": {
+          "defaultValue": "30",
+          "description": "Lets ClickHouse close cleanly on redeploy.",
+          "isOptional": false
+        }
+      },
+      "networking": {
+        "serviceDomains": {},
+        "tcpProxies": {}
+      },
+      "volumeMounts": {
+        "b53b19c3-936d-425b-9199-95c5f88417b2": {
+          "mountPath": "/data"
+        }
+      }
+    },
+    "ba4f7a8b-0196-419f-a4da-609e92fcf694": {
+      "icon": "https://raw.githubusercontent.com/two-workspaces/openstatus/main/icon.svg",
+      "name": "Workflows",
+      "deploy": {
+        "startCommand": null,
+        "healthcheckPath": "/ping",
+        "restartPolicyType": "ON_FAILURE",
+        "restartPolicyMaxRetries": 10
+      },
+      "source": {
+        "image": "ghcr.io/openstatushq/openstatus-workflows:50fe8c5"
+      },
+      "variables": {
+        "DATABASE_URL": {
+          "defaultValue": "http://${{libSQL.RAILWAY_PRIVATE_DOMAIN}}:8080",
+          "description": "libSQL over the private network; leave as is.",
+          "isOptional": false
+        },
+        "DATABASE_AUTH_TOKEN": {
+          "defaultValue": "",
+          "description": "libSQL has no auth token here: it has no public domain.",
+          "isOptional": true
+        },
+        "TINY_BIRD_API_KEY": {
+          "defaultValue": "${{Tinybird.TB_LOCAL_WORKSPACE_TOKEN}}",
+          "description": "Tinybird Local's workspace token; leave as is.",
+          "isOptional": false
+        },
+        "TINYBIRD_URL": {
+          "defaultValue": "http://${{Tinybird.RAILWAY_PRIVATE_DOMAIN}}:7181",
+          "description": "Tinybird Local over the private network; leave as is.",
+          "isOptional": false
+        },
+        "SELF_HOST": {
+          "defaultValue": "true",
+          "description": "Self-hosted mode: sign-in by magic link printed in the Dashboard deploy logs. Leave it.",
+          "isOptional": false
+        },
+        "RESEND_API_KEY": {
+          "defaultValue": "re_unused",
+          "description": "Upstream sends mail from its own domain, so a Resend key of yours can't send; with this placeholder the magic link goes to the Dashboard deploy logs.",
+          "isOptional": true
+        },
+        "CRON_SECRET": {
+          "defaultValue": "${{secret(43, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}",
+          "description": "Shared by the Probe service to call the workflow crons. Generated.",
+          "isOptional": false
+        },
+        "DASHBOARD_URL": {
+          "defaultValue": "https://${{Dashboard.RAILWAY_PUBLIC_DOMAIN}}",
+          "description": "Dashboard address used in alert messages.",
+          "isOptional": false
+        },
+        "SITE_URL": {
+          "defaultValue": "https://${{Dashboard.RAILWAY_PUBLIC_DOMAIN}}",
+          "description": "Base address used in links.",
+          "isOptional": false
+        },
+        "PORT": {
+          "defaultValue": "3000",
+          "description": "Port on the private network.",
+          "isOptional": false
+        },
+        "RAILWAY_HEALTHCHECK_TIMEOUT_SEC": {
+          "defaultValue": "600",
+          "description": "Waits for the Probe service to create the database tables on the first deploy.",
+          "isOptional": false
+        }
+      },
+      "networking": {
+        "serviceDomains": {},
+        "tcpProxies": {}
+      },
+      "volumeMounts": {}
+    },
+    "d3f396fb-06d8-4cbe-9b21-c60a9dde9781": {
+      "icon": "https://raw.githubusercontent.com/two-workspaces/openstatus/main/icon.svg",
+      "name": "Dashboard",
+      "deploy": {
+        "startCommand": "/bin/sh -c 'm=$(cat /sys/fs/cgroup/memory.max 2>/dev/null); if [ \"$m\" != max ] && [ \"${m:-0}\" -lt 1900000000 ] 2>/dev/null; then M=$m exec node -e \"eval(atob(\\\"Y29uc3QgaD1yZXF1aXJlKCdodHRwJyk7Y29uc3QgYj0nPCFkb2N0eXBlIGh0bWw+PG1ldGEgY2hhcnNldD11dGYtOD48bWV0YSBuYW1lPXZpZXdwb3J0IGNvbnRlbnQ9IndpZHRoPWRldmljZS13aWR0aCI+PHRpdGxlPk9wZW5TdGF0dXMgbmVlZHMgbW9yZSBtZW1vcnk8L3RpdGxlPjxib2R5IHN0eWxlPSJmb250OjE2cHgvMS41IHN5c3RlbS11aTttYXgtd2lkdGg6MzZlbTttYXJnaW46NGVtIGF1dG87cGFkZGluZzowIDFlbSI+PGgxPk9wZW5TdGF0dXMgbmVlZHMgMiBHQiBwZXIgc2VydmljZTwvaDE+PHA+SXRzIFRpbnliaXJkIHNlcnZpY2UgKHRoZSB0aW1lLXNlcmllcyBzdG9yZSBiZWhpbmQgZXZlcnkgY2hhcnQgYW5kIHVwdGltZSBiYXIpIG5lZWRzIDIgR0Igb2YgbWVtb3J5LCBhbmQgdGhpcyBwbGFuIGdpdmVzIGVhY2ggc2VydmljZSAnK01hdGgucm91bmQoK3Byb2Nlc3MuZW52Lk0vMTA0ODU3NikrJyBNQi48L3A+PHA+TW92ZSB0aGUgcHJvamVjdCB0byBhIHBsYW4gdGhhdCBhbGxvd3MgMiBHQiBwZXIgc2VydmljZSAoSG9iYnkgb3IgYWJvdmUpLCB0aGVuIHJlZGVwbG95IHRoZSBUaW55YmlyZCwgRGFzaGJvYXJkIGFuZCBTdGF0dXMgc2VydmljZXMuIE5vdGhpbmcgaGFzIGJlZW4gc2V0IHVwIHlldCwgc28gbm90aGluZyBpcyBsb3N0LjwvcD4nO2guY3JlYXRlU2VydmVyKChxLHMpPT57cy53cml0ZUhlYWQocS51cmwuc3RhcnRzV2l0aCgnL2FwaS9oZWFsdGgnKT8yMDA6NTAzLHsnY29udGVudC10eXBlJzondGV4dC9odG1sOyBjaGFyc2V0PXV0Zi04J30pO3MuZW5kKGIpfSkubGlzdGVuKCtwcm9jZXNzLmVudi5QT1JUfHwzMDAwLCc6OicpO2NvbnNvbGUubG9nKCdNZW1vcnkgY2FwICcrTWF0aC5yb3VuZCgrcHJvY2Vzcy5lbnYuTS8xMDQ4NTc2KSsnIE1CIGlzIGJlbG93IHRoZSAyIEdCIFRpbnliaXJkIG5lZWRzOiBzZXJ2aW5nIGEgbm90aWNlIHBhZ2UgaW5zdGVhZCBvZiBPcGVuU3RhdHVzLicp\\\"))\"; fi; exec docker-entrypoint.sh node server.js'",
+        "healthcheckPath": "/api/health",
+        "restartPolicyType": "ON_FAILURE",
+        "restartPolicyMaxRetries": 10
+      },
+      "source": {
+        "image": "ghcr.io/openstatushq/openstatus-dashboard:50fe8c5"
+      },
+      "variables": {
+        "DATABASE_URL": {
+          "defaultValue": "http://${{libSQL.RAILWAY_PRIVATE_DOMAIN}}:8080",
+          "description": "libSQL over the private network; leave as is.",
+          "isOptional": false
+        },
+        "DATABASE_AUTH_TOKEN": {
+          "defaultValue": "",
+          "description": "libSQL has no auth token here: it has no public domain.",
+          "isOptional": true
+        },
+        "TINY_BIRD_API_KEY": {
+          "defaultValue": "${{Tinybird.TB_LOCAL_WORKSPACE_TOKEN}}",
+          "description": "Tinybird Local's workspace token; leave as is.",
+          "isOptional": false
+        },
+        "TINYBIRD_URL": {
+          "defaultValue": "http://${{Tinybird.RAILWAY_PRIVATE_DOMAIN}}:7181",
+          "description": "Tinybird Local over the private network; leave as is.",
+          "isOptional": false
+        },
+        "SELF_HOST": {
+          "defaultValue": "true",
+          "description": "Self-hosted mode: sign-in by magic link printed in the Dashboard deploy logs. Leave it.",
+          "isOptional": false
+        },
+        "RESEND_API_KEY": {
+          "defaultValue": "re_unused",
+          "description": "Upstream sends mail from its own domain, so a Resend key of yours can't send; with this placeholder the magic link goes to the Dashboard deploy logs.",
+          "isOptional": true
+        },
+        "AUTH_SECRET": {
+          "defaultValue": "${{secret(43, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}",
+          "description": "Signs sessions. Generated.",
+          "isOptional": false
+        },
+        "AUTH_TRUST_HOST": {
+          "defaultValue": "true",
+          "description": "Trusts Railway's proxy for the sign-in callback address.",
+          "isOptional": false
+        },
+        "NEXT_PUBLIC_URL": {
+          "defaultValue": "https://${{RAILWAY_PUBLIC_DOMAIN}}",
+          "description": "This dashboard's address.",
+          "isOptional": false
+        },
+        "CRON_SECRET": {
+          "defaultValue": "${{Workflows.CRON_SECRET}}",
+          "description": "Same secret as the Workflows service.",
+          "isOptional": false
+        },
+        "AUTH_GITHUB_ID": {
+          "defaultValue": "",
+          "description": "Optional GitHub sign-in. Anyone with a GitHub account could then sign up, so leave empty unless you want that.",
+          "isOptional": true
+        },
+        "AUTH_GITHUB_SECRET": {
+          "defaultValue": "",
+          "description": "Optional, with AUTH_GITHUB_ID.",
+          "isOptional": true
+        },
+        "AUTH_OIDC_ISSUER": {
+          "defaultValue": "",
+          "description": "Optional single sign-on with your own OIDC provider (Keycloak, Authentik, Entra ID...).",
+          "isOptional": true
+        },
+        "AUTH_OIDC_ID": {
+          "defaultValue": "",
+          "description": "Optional, with AUTH_OIDC_ISSUER.",
+          "isOptional": true
+        },
+        "AUTH_OIDC_SECRET": {
+          "defaultValue": "",
+          "description": "Optional, with AUTH_OIDC_ISSUER.",
+          "isOptional": true
+        },
+        "HOSTNAME": {
+          "defaultValue": "::",
+          "description": "Listens on IPv4 and IPv6.",
+          "isOptional": false
+        },
+        "PORT": {
+          "defaultValue": "3000",
+          "description": "Port the Railway domain points at.",
+          "isOptional": false
+        },
+        "RAILWAY_HEALTHCHECK_TIMEOUT_SEC": {
+          "defaultValue": "600",
+          "description": "The first deploy waits for the database tables and Tinybird.",
+          "isOptional": false
+        }
+      },
+      "networking": {
+        "serviceDomains": {
+          "<hasDomain>:3000": {
+            "port": 3000
+          }
+        },
+        "tcpProxies": {}
+      },
+      "volumeMounts": {}
+    },
+    "cc95fd85-896d-4ce7-b80e-cf145b5f5d90": {
+      "icon": "https://raw.githubusercontent.com/two-workspaces/openstatus/main/icon.svg",
+      "name": "Status",
+      "deploy": {
+        "startCommand": "/bin/sh -c 'm=$(cat /sys/fs/cgroup/memory.max 2>/dev/null); if [ \"$m\" != max ] && [ \"${m:-0}\" -lt 1900000000 ] 2>/dev/null; then M=$m exec node -e \"eval(atob(\\\"Y29uc3QgaD1yZXF1aXJlKCdodHRwJyk7Y29uc3QgYj0nPCFkb2N0eXBlIGh0bWw+PG1ldGEgY2hhcnNldD11dGYtOD48bWV0YSBuYW1lPXZpZXdwb3J0IGNvbnRlbnQ9IndpZHRoPWRldmljZS13aWR0aCI+PHRpdGxlPk9wZW5TdGF0dXMgbmVlZHMgbW9yZSBtZW1vcnk8L3RpdGxlPjxib2R5IHN0eWxlPSJmb250OjE2cHgvMS41IHN5c3RlbS11aTttYXgtd2lkdGg6MzZlbTttYXJnaW46NGVtIGF1dG87cGFkZGluZzowIDFlbSI+PGgxPk9wZW5TdGF0dXMgbmVlZHMgMiBHQiBwZXIgc2VydmljZTwvaDE+PHA+SXRzIFRpbnliaXJkIHNlcnZpY2UgKHRoZSB0aW1lLXNlcmllcyBzdG9yZSBiZWhpbmQgZXZlcnkgY2hhcnQgYW5kIHVwdGltZSBiYXIpIG5lZWRzIDIgR0Igb2YgbWVtb3J5LCBhbmQgdGhpcyBwbGFuIGdpdmVzIGVhY2ggc2VydmljZSAnK01hdGgucm91bmQoK3Byb2Nlc3MuZW52Lk0vMTA0ODU3NikrJyBNQi48L3A+PHA+TW92ZSB0aGUgcHJvamVjdCB0byBhIHBsYW4gdGhhdCBhbGxvd3MgMiBHQiBwZXIgc2VydmljZSAoSG9iYnkgb3IgYWJvdmUpLCB0aGVuIHJlZGVwbG95IHRoZSBUaW55YmlyZCwgRGFzaGJvYXJkIGFuZCBTdGF0dXMgc2VydmljZXMuIE5vdGhpbmcgaGFzIGJlZW4gc2V0IHVwIHlldCwgc28gbm90aGluZyBpcyBsb3N0LjwvcD4nO2guY3JlYXRlU2VydmVyKChxLHMpPT57cy53cml0ZUhlYWQocS51cmwuc3RhcnRzV2l0aCgnL2FwaS9oZWFsdGgnKT8yMDA6NTAzLHsnY29udGVudC10eXBlJzondGV4dC9odG1sOyBjaGFyc2V0PXV0Zi04J30pO3MuZW5kKGIpfSkubGlzdGVuKCtwcm9jZXNzLmVudi5QT1JUfHwzMDAwLCc6OicpO2NvbnNvbGUubG9nKCdNZW1vcnkgY2FwICcrTWF0aC5yb3VuZCgrcHJvY2Vzcy5lbnYuTS8xMDQ4NTc2KSsnIE1CIGlzIGJlbG93IHRoZSAyIEdCIFRpbnliaXJkIG5lZWRzOiBzZXJ2aW5nIGEgbm90aWNlIHBhZ2UgaW5zdGVhZCBvZiBPcGVuU3RhdHVzLicp\\\"))\"; fi; exec docker-entrypoint.sh node server.js'",
+        "healthcheckPath": "/api/health",
+        "restartPolicyType": "ON_FAILURE",
+        "restartPolicyMaxRetries": 10
+      },
+      "source": {
+        "image": "ghcr.io/openstatushq/openstatus-status-page:50fe8c5"
+      },
+      "variables": {
+        "DATABASE_URL": {
+          "defaultValue": "http://${{libSQL.RAILWAY_PRIVATE_DOMAIN}}:8080",
+          "description": "libSQL over the private network; leave as is.",
+          "isOptional": false
+        },
+        "DATABASE_AUTH_TOKEN": {
+          "defaultValue": "",
+          "description": "libSQL has no auth token here: it has no public domain.",
+          "isOptional": true
+        },
+        "TINY_BIRD_API_KEY": {
+          "defaultValue": "${{Tinybird.TB_LOCAL_WORKSPACE_TOKEN}}",
+          "description": "Tinybird Local's workspace token; leave as is.",
+          "isOptional": false
+        },
+        "TINYBIRD_URL": {
+          "defaultValue": "http://${{Tinybird.RAILWAY_PRIVATE_DOMAIN}}:7181",
+          "description": "Tinybird Local over the private network; leave as is.",
+          "isOptional": false
+        },
+        "SELF_HOST": {
+          "defaultValue": "true",
+          "description": "Self-hosted mode: sign-in by magic link printed in the Dashboard deploy logs. Leave it.",
+          "isOptional": false
+        },
+        "RESEND_API_KEY": {
+          "defaultValue": "re_unused",
+          "description": "Upstream sends mail from its own domain, so a Resend key of yours can't send; with this placeholder the magic link goes to the Dashboard deploy logs.",
+          "isOptional": true
+        },
+        "AUTH_SECRET": {
+          "defaultValue": "${{secret(43, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}",
+          "description": "Signs viewer sessions on protected pages. Generated.",
+          "isOptional": false
+        },
+        "AUTH_TRUST_HOST": {
+          "defaultValue": "true",
+          "description": "Trusts Railway's proxy.",
+          "isOptional": false
+        },
+        "NEXT_PUBLIC_URL": {
+          "defaultValue": "https://${{RAILWAY_PUBLIC_DOMAIN}}",
+          "description": "This status page's address.",
+          "isOptional": false
+        },
+        "HOSTNAME": {
+          "defaultValue": "::",
+          "description": "Listens on IPv4 and IPv6.",
+          "isOptional": false
+        },
+        "PORT": {
+          "defaultValue": "3000",
+          "description": "Port the Railway domain points at.",
+          "isOptional": false
+        },
+        "RAILWAY_HEALTHCHECK_TIMEOUT_SEC": {
+          "defaultValue": "600",
+          "description": "The first deploy waits for the database tables and Tinybird.",
+          "isOptional": false
+        }
+      },
+      "networking": {
+        "serviceDomains": {
+          "<hasDomain>:3000": {
+            "port": 3000
+          }
+        },
+        "tcpProxies": {}
+      },
+      "volumeMounts": {}
+    },
+    "625575ce-c724-4271-9a14-cb2b820b3e85": {
+      "icon": "https://raw.githubusercontent.com/two-workspaces/openstatus/main/icon.svg",
+      "name": "Probe",
+      "deploy": {
+        "startCommand": null,
+        "healthcheckPath": null,
+        "restartPolicyType": "ON_FAILURE",
+        "restartPolicyMaxRetries": 10
+      },
+      "source": {
+        "image": "ghcr.io/two-workspaces/openstatus:latest"
+      },
+      "variables": {
+        "DATABASE_URL": {
+          "defaultValue": "http://${{libSQL.RAILWAY_PRIVATE_DOMAIN}}:8080",
+          "description": "libSQL over the private network; leave as is.",
+          "isOptional": false
+        },
+        "DATABASE_AUTH_TOKEN": {
+          "defaultValue": "",
+          "description": "libSQL has no auth token here.",
+          "isOptional": true
+        },
+        "TINYBIRD_URL": {
+          "defaultValue": "http://${{Tinybird.RAILWAY_PRIVATE_DOMAIN}}:7181",
+          "description": "Tinybird Local over the private network; leave as is.",
+          "isOptional": false
+        },
+        "TINYBIRD_TOKEN": {
+          "defaultValue": "${{Tinybird.TB_LOCAL_WORKSPACE_TOKEN}}",
+          "description": "Tinybird Local's workspace token; leave as is.",
+          "isOptional": false
+        },
+        "WORKFLOWS_URL": {
+          "defaultValue": "http://${{Workflows.RAILWAY_PRIVATE_DOMAIN}}:3000",
+          "description": "Where check results and the health cron go; leave as is.",
+          "isOptional": false
+        },
+        "CRON_SECRET": {
+          "defaultValue": "${{Workflows.CRON_SECRET}}",
+          "description": "Same secret as the Workflows service.",
+          "isOptional": false
+        },
+        "STATUS_PAGE_DOMAIN": {
+          "defaultValue": "${{Status.RAILWAY_PUBLIC_DOMAIN}}",
+          "description": "The first status page you create is served on this address.",
+          "isOptional": false
+        },
+        "STATUS_PAGE_DOMAINS": {
+          "defaultValue": "",
+          "description": "Optional: more pages on your own domains, as slug=host pairs separated by commas (status=status.example.com). Add each domain to the Status service in Railway too.",
+          "isOptional": true
+        },
+        "PRIVATE_LOCATION_NAME": {
+          "defaultValue": "Railway",
+          "description": "Name of the check location this service runs in every workspace.",
+          "isOptional": false
+        },
+        "AUTO_LINK_MONITORS": {
+          "defaultValue": "true",
+          "description": "Checks each new monitor from this location. Set false to pick locations yourself in the dashboard.",
+          "isOptional": false
+        }
+      },
+      "networking": {
+        "serviceDomains": {},
+        "tcpProxies": {}
+      },
+      "volumeMounts": {}
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "name": "OpenStatus",
+  "short_name": "Status Page",
+  "description": "Uptime monitoring and public status pages, with checks run from Railway",
+  "category": "Observability",
+  "image": "https://raw.githubusercontent.com/two-workspaces/openstatus/main/icon.svg"
+}
