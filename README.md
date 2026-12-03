@@ -49,7 +49,7 @@ Deploy and wait for every service to turn green. The first boot takes a few minu
 - **One click instead of a manual setup:** upstream's self-hosting guide has you install the Tinybird CLI, deploy the analytics project, create a private location and edit the database by hand. The Probe service does all of it on start: it migrates the database, deploys OpenStatus's Tinybird project over Tinybird Local's HTTP API (with a patch for tables the current Tinybird Local rejects), unlocks workspace limits, creates the private location, links monitors and maps status page domains, every 30 seconds.
 - **Pinned versions:** OpenStatus images are pinned to upstream commit `50fe8c5`; libSQL to `v0.24.33`; Tinybird Local to an image digest. Updates come as tested bumps.
 - **Never crash-looping on memory:** Tinybird Local needs about 2 GB. On a plan whose services get less, the Dashboard and Status pages say so, Tinybird waits instead of restarting over and over, and the deploy logs say the same.
-- **Memory:** measured on Railway with light use: Tinybird about 1.7 GB, the Dashboard and Status about 300 MB each, Workflows about 170 MB, Probe about 140 MB and libSQL about 25 MB (Railway's figures, which include file cache). The stack needs the Hobby plan or higher.
+- **Memory:** measured on Railway with light use: Tinybird about 1.9–2.0 GB (it runs at a 2 GB cap, with little headroom), Status about 350 MB, the Dashboard about 180–260 MB, Workflows about 170 MB, Probe about 140 MB and libSQL about 25 MB (Railway's figures, which include file cache). The stack needs the Hobby plan or higher.
 
 ## Why Deploy OpenStatus on Railway?
 
