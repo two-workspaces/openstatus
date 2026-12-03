@@ -401,7 +401,7 @@
         "restartPolicyMaxRetries": 10
       },
       "source": {
-        "image": "ghcr.io/two-workspaces/openstatus:be9cbdd"
+        "image": "ghcr.io/two-workspaces/openstatus:3105cf7"
       },
       "variables": {
         "DATABASE_URL": {
