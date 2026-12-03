@@ -48,7 +48,7 @@
       "icon": "https://raw.githubusercontent.com/two-workspaces/openstatus/main/icon.svg",
       "name": "Tinybird",
       "deploy": {
-        "startCommand": "/bin/bash -c 'm=$(cat /sys/fs/cgroup/memory.max 2>/dev/null); if [ \"$m\" != max ] && [ \"${m:-0}\" -lt 1900000000 ] 2>/dev/null; then echo \"Tinybird Local needs 2 GB of memory and this plan gives each service $((m/1048576)) MB, so it is not started (it would only crash-loop). Move to a plan with 2 GB per service and redeploy.\"; exec sleep infinity; fi; mkdir -p /data/clickhouse /data/redis /data/object-storage; for p in /var/lib/clickhouse:/data/clickhouse /redis-data:/data/redis /var/lib/object-storage:/data/object-storage; do if [ ! -L \"${p%%:*}\" ]; then rm -rf \"${p%%:*}\"; ln -s \"${p##*:}\" \"${p%%:*}\"; fi; done; grep -q \"listen \\[::\\]:7181\" /etc/nginx/sites-enabled/tinybird.conf || sed -i \"s/listen 7181 default_server;/listen 7181 default_server; listen [::]:7181 default_server;/\" /etc/nginx/sites-enabled/tinybird.conf; (sleep 3; exec tail -n 0 -F /var/log/tinybird-local-setup.log) & exec /usr/bin/supervisord'",
+        "startCommand": "/bin/bash -c 'm=$(cat /sys/fs/cgroup/memory.max 2>/dev/null); if [ \"$m\" != max ] && [ \"${m:-0}\" -lt 1900000000 ] 2>/dev/null; then echo \"Tinybird Local needs 2 GB of memory and this plan gives each service $((m/1048576)) MB, so it is not started (it would only crash-loop). Move to a plan with 2 GB per service and redeploy.\"; exec sleep infinity; fi; mkdir -p /data/clickhouse /data/redis /data/object-storage; for p in /var/lib/clickhouse:/data/clickhouse /redis-data:/data/redis /var/lib/object-storage:/data/object-storage; do if [ ! -L \"${p%%:*}\" ]; then rm -rf \"${p%%:*}\"; ln -s \"${p##*:}\" \"${p%%:*}\"; fi; done; mkdir -p /etc/clickhouse-server/config.d; printf %s \"<clickhouse><max_thread_pool_size>300</max_thread_pool_size><max_thread_pool_free_size>32</max_thread_pool_free_size><concurrent_threads_soft_limit_num>16</concurrent_threads_soft_limit_num><background_pool_size>8</background_pool_size><background_schedule_pool_size>32</background_schedule_pool_size><background_common_pool_size>4</background_common_pool_size><background_buffer_flush_schedule_pool_size>4</background_buffer_flush_schedule_pool_size><background_distributed_schedule_pool_size>4</background_distributed_schedule_pool_size><background_message_broker_schedule_pool_size>4</background_message_broker_schedule_pool_size><background_move_pool_size>2</background_move_pool_size><background_fetches_pool_size>2</background_fetches_pool_size><max_io_thread_pool_size>16</max_io_thread_pool_size><max_active_parts_loading_thread_pool_size>8</max_active_parts_loading_thread_pool_size><max_outdated_parts_loading_thread_pool_size>8</max_outdated_parts_loading_thread_pool_size><max_parts_cleaning_thread_pool_size>8</max_parts_cleaning_thread_pool_size><tables_loader_foreground_pool_size>8</tables_loader_foreground_pool_size><tables_loader_background_pool_size>8</tables_loader_background_pool_size></clickhouse>\" > /etc/clickhouse-server/config.d/railway-threads.xml; grep -q \"listen \\[::\\]:7181\" /etc/nginx/sites-enabled/tinybird.conf || sed -i \"s/listen 7181 default_server;/listen 7181 default_server; listen [::]:7181 default_server;/\" /etc/nginx/sites-enabled/tinybird.conf; (sleep 3; exec tail -n 0 -F /var/log/tinybird-local-setup.log) & exec /usr/bin/supervisord'",
         "healthcheckPath": null,
         "restartPolicyType": "ON_FAILURE",
         "restartPolicyMaxRetries": 10
@@ -236,6 +236,11 @@
           "description": "Trusts Railway's proxy for the sign-in callback address.",
           "isOptional": false
         },
+        "AUTH_URL": {
+          "defaultValue": "https://${{RAILWAY_PUBLIC_DOMAIN}}",
+          "description": "This dashboard's address, for sign-in links. Change it if you add your own domain.",
+          "isOptional": false
+        },
         "NEXT_PUBLIC_URL": {
           "defaultValue": "https://${{RAILWAY_PUBLIC_DOMAIN}}",
           "description": "This dashboard's address.",
@@ -345,6 +350,11 @@
           "description": "Signs viewer sessions on protected pages. Generated.",
           "isOptional": false
         },
+        "CRON_SECRET": {
+          "defaultValue": "${{Workflows.CRON_SECRET}}",
+          "description": "Same secret as the Workflows service.",
+          "isOptional": false
+        },
         "AUTH_TRUST_HOST": {
           "defaultValue": "true",
           "description": "Trusts Railway's proxy.",
@@ -391,7 +401,7 @@
         "restartPolicyMaxRetries": 10
       },
       "source": {
-        "image": "ghcr.io/two-workspaces/openstatus:latest"
+        "image": "ghcr.io/two-workspaces/openstatus:be9cbdd"
       },
       "variables": {
         "DATABASE_URL": {

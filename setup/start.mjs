@@ -81,7 +81,7 @@ async function migrate() {
 async function deployTinybird() {
   for (;;) {
     const code = await run("node", ["/app/packages/db/railway/tb-deploy.mjs", "/opt/tinybird"]);
-    if (code === 0) return;
+    if (code === 0) { tinybirdLive = true; return; }
     log(`Tinybird deploy to ${env.TINYBIRD_URL} did not finish; retrying in 30s (Tinybird Local takes a minute or two to start, and needs 2 GB of memory)`);
     await sleep(30000);
   }
@@ -89,6 +89,7 @@ async function deployTinybird() {
 
 const db = createClient({ url: env.DATABASE_URL, authToken: env.DATABASE_AUTH_TOKEN || undefined });
 const probes = new Map(); // workspace id -> { token, sig, handle }
+let tinybirdLive = false; // probes wait for it: results sent earlier are dropped
 
 async function setupOnce() {
   await db.execute(`CREATE TABLE IF NOT EXISTS railway_linked_monitor (monitor_id INTEGER PRIMARY KEY)`);
@@ -133,11 +134,12 @@ async function setupOnce() {
       args: [loc.id],
     })).rows[0]?.s || "";
     live.add(ws);
+    if (!tinybirdLive) continue;
     const cur = probes.get(ws);
     if (cur && cur.token === loc.token && cur.sig === sig) continue;
     if (cur) cur.handle.stop();
     if (!sig) { probes.set(ws, { token: loc.token, sig, handle: { stop() {} } }); continue; }
-    log(`workspace ${ws}: ${cur ? "restarting" : "starting"} probe for "${LOCATION_NAME}"`);
+    log(`workspace ${ws}: ${cur?.sig ? "restarting" : "starting"} probe for "${LOCATION_NAME}"`);
     probes.set(ws, {
       token: loc.token, sig,
       handle: supervise(`probe (workspace ${ws})`, "/opt/bin/probe", [], {

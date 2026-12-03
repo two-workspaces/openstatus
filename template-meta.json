@@ -3,5 +3,6 @@
   "short_name": "Status Page",
   "description": "Uptime monitoring and public status pages, with checks run from Railway",
   "category": "Observability",
-  "image": "https://raw.githubusercontent.com/two-workspaces/openstatus/main/icon.svg"
+  "image": "https://raw.githubusercontent.com/two-workspaces/openstatus/main/icon.svg",
+  "id": "7c80fc08-0d6b-4b98-a9ec-4104b892e0c6"
 }
