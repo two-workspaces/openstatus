@@ -1,7 +1,7 @@
-# Builds the two images of ours the Railway template deploys, so a deploy pulls finished images
+# Builds the four images of ours the Railway template deploys, so a deploy pulls finished images
 # instead of building on Railway's builders. Each push to main gets ghcr.io/<this repo>:<short sha>
-# for Probe and ghcr.io/<this repo>:workflows-<short sha> for Workflows; point template-config.json
-# at them, then republish.
+# for Probe, and :workflows-<short sha>, :dashboard-<short sha> and :status-<short sha> for the
+# services of those names; point template-config.json at them, then republish.
 name: Image
 on:
   push:
@@ -28,6 +28,8 @@ jobs:
       - run: |
           echo "PROBE_B64=$(base64 -w0 Dockerfile)" >> "$GITHUB_ENV"
           echo "WORKFLOWS_B64=$(base64 -w0 Dockerfile.workflows)" >> "$GITHUB_ENV"
+          echo "DASHBOARD_B64=$(base64 -w0 Dockerfile.dashboard)" >> "$GITHUB_ENV"
+          echo "STATUS_B64=$(base64 -w0 Dockerfile.status)" >> "$GITHUB_ENV"
       - uses: docker/build-push-action@v6
         with:
           push: true
@@ -49,3 +51,23 @@ jobs:
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             app.zaur.dockerfile.base64=${{ env.WORKFLOWS_B64 }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.dashboard
+          push: true
+          platforms: linux/amd64
+          tags: ghcr.io/${{ github.repository }}:dashboard-${{ env.SHORT_SHA }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            app.zaur.dockerfile.base64=${{ env.DASHBOARD_B64 }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.status
+          push: true
+          platforms: linux/amd64
+          tags: ghcr.io/${{ github.repository }}:status-${{ env.SHORT_SHA }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            app.zaur.dockerfile.base64=${{ env.STATUS_B64 }}

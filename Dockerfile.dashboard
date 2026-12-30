@@ -1,0 +1,18 @@
+# The Dashboard service: OpenStatus's own image, pinned, with a patched Node.
+#
+# Upstream's image at this commit has Node 24.21.0, which misses the security releases of October,
+# November and December 2026. The worst is a malformed Brotli reply to an outgoing request that can
+# run code (CVE-2026-111497). The official 24.24.0 binary for the same Debian release replaces it.
+# Upstream's own images have it from commit 491cf6a (2026-12-15), so once OPENSTATUS_TAG moves to that
+# or newer (`node --version` in the image), drop this file and its step in
+# .github/workflows/image.yml, and point the Dashboard service back at upstream's image.
+#
+# Keep OPENSTATUS_TAG equal to the one in Dockerfile.
+ARG OPENSTATUS_TAG=50fe8c5
+
+FROM node:24.24.0-bookworm-slim AS node
+
+FROM ghcr.io/openstatushq/openstatus-dashboard:${OPENSTATUS_TAG}
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+ENV NODE_VERSION=24.24.0
+RUN test "$(node --version)" = "v$NODE_VERSION" && test -f /app/apps/dashboard/server.js

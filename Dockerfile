@@ -1,11 +1,12 @@
 # The OpenStatus "Probe" service: database migrations, the Tinybird project deploy,
 # the ingest server and the probe, plus the setup a self-hosted install otherwise
 # does by hand (workspace limits, a private location, the status page domain, the
-# health cron). The dashboard, status page and workflows run upstream's own images.
+# health cron). The dashboard, status page and workflows run upstream's own images
+# with a patched Node: Dockerfile.dashboard, Dockerfile.status, Dockerfile.workflows.
 #
 # upgrade: openstatusHQ/openstatus has no releases; its images are tagged by short
-# commit. Bump OPENSTATUS_SHA (full) and OPENSTATUS_TAG (first 7) together, and the
-# same tag on the Workflows, Dashboard and Status Page services in template-config.json.
+# commit. Bump OPENSTATUS_SHA (full) and OPENSTATUS_TAG (first 7) together, and
+# OPENSTATUS_TAG in the three other Dockerfiles.
 ARG OPENSTATUS_SHA=50fe8c5d86f4f68ba169b6adb95b041373db5c46
 ARG OPENSTATUS_TAG=50fe8c5
 # upgrade: the probe is published untagged-by-commit; pin the digest of :latest
