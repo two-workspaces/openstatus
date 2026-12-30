@@ -118,7 +118,7 @@
         "restartPolicyMaxRetries": 10
       },
       "source": {
-        "image": "ghcr.io/openstatushq/openstatus-workflows:50fe8c5"
+        "image": "ghcr.io/two-workspaces/openstatus:workflows-0c17d5f"
       },
       "variables": {
         "DATABASE_URL": {
@@ -193,7 +193,7 @@
         "restartPolicyMaxRetries": 10
       },
       "source": {
-        "image": "ghcr.io/openstatushq/openstatus-dashboard:50fe8c5"
+        "image": "ghcr.io/two-workspaces/openstatus:dashboard-0c17d5f"
       },
       "variables": {
         "DATABASE_URL": {
@@ -312,7 +312,7 @@
         "restartPolicyMaxRetries": 10
       },
       "source": {
-        "image": "ghcr.io/openstatushq/openstatus-status-page:50fe8c5"
+        "image": "ghcr.io/two-workspaces/openstatus:status-0c17d5f"
       },
       "variables": {
         "DATABASE_URL": {
@@ -401,7 +401,7 @@
         "restartPolicyMaxRetries": 10
       },
       "source": {
-        "image": "ghcr.io/two-workspaces/openstatus:3105cf7"
+        "image": "ghcr.io/two-workspaces/openstatus:0c17d5f"
       },
       "variables": {
         "DATABASE_URL": {
