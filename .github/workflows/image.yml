@@ -1,10 +1,11 @@
-# Builds the Probe image the Railway template deploys, so a deploy pulls a finished image instead
-# of building on Railway's builders. Each push to main gets ghcr.io/<this repo>:<short sha>; point
-# template-config.json at it, then republish.
+# Builds the two images of ours the Railway template deploys, so a deploy pulls finished images
+# instead of building on Railway's builders. Each push to main gets ghcr.io/<this repo>:<short sha>
+# for Probe and ghcr.io/<this repo>:workflows-<short sha> for Workflows; point template-config.json
+# at them, then republish.
 name: Image
 on:
   push:
-    branches: [main]
+    branches: [main, "upg-*"]  # upg-*: test builds of an upgrade, never :latest
     paths-ignore: ["README.md", "template-*.json", "icon.*"]
   workflow_dispatch:
 permissions:
@@ -23,11 +24,28 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - run: echo "SHORT_SHA=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+      # Dispatcher reads the base image pins from this label, so they match what the template deploys.
+      - run: |
+          echo "PROBE_B64=$(base64 -w0 Dockerfile)" >> "$GITHUB_ENV"
+          echo "WORKFLOWS_B64=$(base64 -w0 Dockerfile.workflows)" >> "$GITHUB_ENV"
       - uses: docker/build-push-action@v6
         with:
           push: true
           platforms: linux/amd64
-          tags: ghcr.io/${{ github.repository }}:${{ env.SHORT_SHA }},ghcr.io/${{ github.repository }}:latest
-          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          # :latest only from main, so a test build of a branch leaves it alone.
+          tags: ghcr.io/${{ github.repository }}:${{ env.SHORT_SHA }}${{ github.ref == 'refs/heads/main' && format(',ghcr.io/{0}:latest', github.repository) || '' }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            app.zaur.dockerfile.base64=${{ env.PROBE_B64 }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.workflows
+          push: true
+          platforms: linux/amd64
+          tags: ghcr.io/${{ github.repository }}:workflows-${{ env.SHORT_SHA }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            app.zaur.dockerfile.base64=${{ env.WORKFLOWS_B64 }}

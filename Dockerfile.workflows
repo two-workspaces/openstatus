@@ -1,0 +1,17 @@
+# The Workflows service: OpenStatus's own image, pinned, with a patched Node.
+#
+# Upstream builds it on Node 26.8.1, also in its newest image on 2026-12-30. In every Node 26 before
+# 26.15.1 a JSON body can corrupt the server's memory and run code (CVE-2026-143945), so the official
+# 26.15.1 binary for the same Debian release replaces it. Once upstream's openstatus-workflows image
+# has Node 26.15.1 or newer (`node --version` in it), drop this file and its step in
+# .github/workflows/image.yml, and point the Workflows service back at upstream's image.
+#
+# Keep OPENSTATUS_TAG equal to the one in Dockerfile.
+ARG OPENSTATUS_TAG=50fe8c5
+
+FROM node:26.15.1-trixie-slim AS node
+
+FROM ghcr.io/openstatushq/openstatus-workflows:${OPENSTATUS_TAG}
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+ENV NODE_VERSION=26.15.1
+RUN test "$(node --version)" = "v$NODE_VERSION"
